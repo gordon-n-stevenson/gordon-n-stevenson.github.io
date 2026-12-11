@@ -248,7 +248,7 @@ ol.line:before{{content:"";position:absolute;left:12px;top:10px;bottom:10px;widt
 </style></head><body>
 <div class="bar"><div class="wrap"><a href="/">← Projects</a><a href="https://github.com/gordon-n-stevenson">GitHub</a></div></div>
 <main class="wrap">
-<header class="intro"><h1>{esc(P["name"])}</h1>{f'<p class="now">{esc(P["now"])}</p>' if P.get("now") else ""}
+<header class="intro"><h1>{esc(P["name"])}</h1>{f'<p class="now">{esc(P["now"]).replace("Vexev Pty Ltd", f'<a href="{esc(P["now_url"])}">Vexev Pty Ltd</a>') if P.get("now_url") else esc(P["now"])}</p>' if P.get("now") else ""}
 <p class="lede">{esc(P["summary"])}</p><div class="links">{links}</div>
 <div class="stats"><div><b>{len(papers)}</b>papers</div><div><b>{author["cited_by_count"]:,}</b>citations</div><div><b>{s["h_index"]}</b>h-index</div></div></header>
 <section><h2>Citations per year</h2><div class="chart">{chart}</div></section>
