@@ -5,6 +5,7 @@
 
 Stdlib only. The greatest-hits illustrations are drawn here as SVG (no journal figures are reused).
 """
+import argparse
 import datetime as dt
 import html
 import json
@@ -12,7 +13,12 @@ import os
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ap = argparse.ArgumentParser()
+ap.add_argument("--layout", choices=["rows", "cards", "timeline"], default=None, help="greatest-hits layout")
+ap.add_argument("--out", default=os.path.join(HERE, "index.html"))
+ARGS = ap.parse_args()
 P = json.load(open(os.path.join(HERE, "profile.json")))
+LAYOUT = ARGS.layout or P.get("layout", "rows")
 API = "https://api.openalex.org"
 UA = {"User-Agent": "research-page-builder (static site)"}
 
@@ -28,21 +34,26 @@ esc = html.escape
 
 # ---- greatest hits: DOI -> (short title, one-line summary, illustration key) ---------------------
 HITS = [
+    ("10.1148/radiol.2019190248", "Measuring blood flow with 3D power Doppler",
+     "Fractional moving blood volume turns the 3D power Doppler signal into a standardised perfusion measure. "
+     "Tested against fluorescent microspheres in 13 pigs, it tracked kidney perfusion closely (r\u00b2 about 0.96) "
+     "and was reproducible on two vendors' machines.", "fmbv"),
+    ("10.1109/isbi.2011.5872547", "Flattening the placenta's surface",
+     "Finds the boundary between placenta and uterus in 3D power Doppler, then flattens that curved surface into "
+     "a 2D map, a new way to study the vessels of the developing placenta where much pregnancy disease begins.",
+     "flatten"),
     ("10.1097/aog.0000000000000962", "Spotting abnormally invasive placenta",
      "A single 3D power Doppler measure, the largest area of confluent signal where placenta meets uterus, "
      "diagnosed abnormally invasive placenta and graded its severity.", "acon"),
     ("10.1172/jci.insight.120178", "OxNNet: placental volume in real time",
      "A fully convolutional network trained on 2,393 first-trimester 3D scans segments the placenta "
      "automatically, and predicts small babies as well as the semi-automated ground truth.", "oxnnet"),
-    ("10.1016/j.placenta.2018.05.001", "Why uterine artery Doppler goes wrong",
-     "A computational model of the utero-placental vessels, used to explore what produces abnormal "
-     "uterine artery Doppler waveforms in pregnancy.", "waveform"),
+    ("10.1109/jbhi.2020.3027318", "Fetal kidneys from B-mode and power Doppler together",
+     "Feeding a network both the 3D B-mode and power Doppler volumes, fused at the input, segmented fetal kidneys "
+     "more accurately than B-mode alone, with source code for training across multiple GPUs.", "kidney"),
     ("10.1109/tuffc.2021.3052143", "Placenta, fluid and fetus in one pass",
      "A multi-class network segments placenta, amniotic fluid and fetus from early-pregnancy 3D ultrasound, "
      "towards a real-time screening tool.", "multiclass"),
-    ("10.1148/radiol.14132363", "Measuring blood flow with 3D power Doppler",
-     "Fractional moving blood volume standardises the power Doppler signal using the organ's own anatomy, "
-     "later validated against microspheres for kidney perfusion (Radiology 2019).", "fmbv"),
 ]
 
 ILLUS = {
@@ -71,7 +82,29 @@ ILLUS = {
 <ellipse cx="160" cy="100" rx="130" ry="80" fill="#eee" stroke="#000" stroke-width="4"/>
 <path d="M40 80 Q160 -10 280 80 Q160 40 40 80Z" fill="#000"/>
 <ellipse cx="170" cy="120" rx="48" ry="30" fill="#555"/><circle cx="215" cy="104" r="20" fill="#555"/>
-<text x="130" y="56" style="fill:#fff">placenta</text><text x="52" y="152">amniotic fluid</text><text x="150" y="126" style="fill:#fff">fetus</text></svg>""",
+<text x="130" y="56" style="fill:#fff">placenta</text><text x="44" y="112">amniotic</text><text x="52" y="128">fluid</text><text x="150" y="126" style="fill:#fff">fetus</text></svg>""",
+    "kidney": """<svg viewBox="0 0 320 200" role="img" aria-label="Illustration: a B-mode volume and a power Doppler volume fused into one network input, giving a segmented kidney">
+<g fill="none" stroke="#000" stroke-width="3"><path d="M14 30 h48 v48 h-48z M14 30 l14 -14 h48 l-14 14 M62 30 l14 -14 v48 l-14 14"/>
+<path d="M14 112 h48 v48 h-48z M14 112 l14 -14 h48 l-14 14 M62 112 l14 -14 v48 l-14 14"/></g>
+<g fill="#aaa"><circle cx="30" cy="50" r="4"/><circle cx="46" cy="62" r="3"/><circle cx="40" cy="44" r="2"/></g>
+<path d="M28 150 q10 -26 20 -6 q8 -20 8 -2" fill="none" stroke="#000" stroke-width="4"/>
+<path d="M86 56 L112 88 M86 124 L112 92" stroke="#000" stroke-width="3"/><circle cx="116" cy="90" r="9" fill="#000"/>
+<path d="M128 90 h14" stroke="#000" stroke-width="3" marker-end="url(#k)"/>
+<g fill="#000"><rect x="150" y="60" width="9" height="60"/><rect x="164" y="70" width="9" height="40"/><rect x="178" y="60" width="9" height="60"/></g>
+<path d="M194 90 h14" stroke="#000" stroke-width="3" marker-end="url(#k)"/>
+<path d="M240 52 Q290 40 296 92 Q300 140 248 132 Q262 92 240 52Z" fill="#000"/>
+<path d="M254 92 q14 -8 24 -24 M254 92 q16 6 26 22" stroke="#fff" stroke-width="3" fill="none"/>
+<text x="10" y="94">B-mode</text><text x="8" y="182">power Doppler</text><text x="146" y="140">network</text><text x="238" y="160">kidney</text>
+<defs><marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>""",
+    "flatten": """<svg viewBox="0 0 320 200" role="img" aria-label="Illustration: the curved 3D surface of the placenta with vessels, flattened into a 2D map">
+<path d="M20 150 Q90 20 160 150" fill="#aaa" stroke="#000" stroke-width="4"/>
+<path d="M20 150 Q90 120 160 150" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="6 5"/>
+<g fill="#000"><circle cx="62" cy="104" r="5"/><circle cx="86" cy="84" r="6"/><circle cx="110" cy="100" r="4"/><circle cx="128" cy="122" r="5"/><circle cx="74" cy="126" r="4"/></g>
+<path d="M172 100 h28" stroke="#000" stroke-width="3" marker-end="url(#f)"/>
+<circle cx="258" cy="100" r="52" fill="#aaa" stroke="#000" stroke-width="4"/>
+<g fill="#000"><circle cx="232" cy="84" r="6"/><circle cx="262" cy="70" r="7"/><circle cx="286" cy="92" r="5"/><circle cx="276" cy="126" r="6"/><circle cx="240" cy="118" r="5"/></g>
+<text x="40" y="180">3D surface</text><text x="226" y="180">2D map</text><text x="166" y="90">flatten</text>
+<defs><marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>""",
     "fmbv": """<svg viewBox="0 0 320 200" role="img" aria-label="Illustration: cumulative power Doppler signal curve with a knee used to standardise to 100 percent moving blood">
 <line x1="40" y1="170" x2="300" y2="170" stroke="#000" stroke-width="2"/><line x1="40" y1="170" x2="40" y2="20" stroke="#000" stroke-width="2"/>
 <path d="M40 168 Q120 160 170 120 Q200 60 300 40" fill="none" stroke="#000" stroke-width="5"/>
@@ -133,15 +166,32 @@ chart = (f'<svg viewBox="0 0 600 200" role="img" aria-label="Citations per year,
          f'<text x="34" y="24">{maxc} a year at peak</text></svg>')
 
 by_doi = {(w.get("doi") or "").replace("https://doi.org/", "").lower(): w for w in works}
-hits_html = ""
+hits = []
 for doi, short, summary, key in HITS:
     w = by_doi.get(doi)
-    if not w:
-        continue
-    hits_html += (f'<article class="hit"><figure>{ILLUS[key]}<figcaption>Illustration</figcaption></figure><div>'
-                  f'<h3>{esc(short)}</h3><p>{esc(summary)}</p>'
-                  f'<p class="ref"><a href="{esc(w["doi"])}">{esc(w["title"])}</a>. {esc(venue(w))}, {w["publication_year"]}. '
-                  f'Cited {w["cited_by_count"]} times.</p></div></article>')
+    if w:
+        hits.append((w, short, summary, key))
+
+
+def ref(w):
+    return (f'<p class="ref"><a href="{esc(w["doi"])}">{esc(w["title"])}</a>. {esc(venue(w))}, '
+            f'{w["publication_year"]}. Cited {w["cited_by_count"]} times.</p>')
+
+
+if LAYOUT == "cards":
+    hits_html = '<div class="cards">' + "".join(
+        f'<article class="card"><figure>{ILLUS[k]}</figure><h3>{esc(t)}</h3><p>{esc(sm)}</p>{ref(w)}</article>'
+        for w, t, sm, k in hits) + '</div><p class="note">Diagrams are simplified illustrations, not figures from the papers.</p>'
+elif LAYOUT == "timeline":
+    hits_html = '<ol class="line">' + "".join(
+        f'<li class="stop"><span class="yr">{w["publication_year"]}</span><div class="body"><h3>{esc(t)}</h3>'
+        f'<p>{esc(sm)}</p>{ref(w)}</div><figure>{ILLUS[k]}</figure></li>'
+        for w, t, sm, k in sorted(hits, key=lambda h: h[0]["publication_year"])) + \
+        '</ol><p class="note">Diagrams are simplified illustrations, not figures from the papers.</p>'
+else:
+    hits_html = "".join(
+        f'<article class="hit"><figure>{ILLUS[k]}<figcaption>Illustration</figcaption></figure><div>'
+        f'<h3>{esc(t)}</h3><p>{esc(sm)}</p>{ref(w)}</div></article>' for w, t, sm, k in hits)
 
 main_types = ("article", "conference-paper", "dissertation", "letter", "preprint", "review", "book-chapter")
 papers = [w for w in works if w["type"] in main_types]
@@ -169,7 +219,7 @@ header.intro{{padding:56px 0 24px}} h1{{font-size:clamp(36px,5vw,54px);line-heig
 .btn.solid{{background:#000;color:#fff}} .btn:hover{{background:#fff;color:#000}}
 .stats{{display:flex;gap:40px;flex-wrap:wrap;margin:34px 0 8px}} .stats div{{min-width:110px}} .stats b{{display:block;font-size:44px;line-height:1;font-weight:800}}
 section{{padding:36px 0}} h2{{font-size:30px;font-weight:800;margin:0 0 18px}}
-.chart svg{{width:100%;height:auto;max-width:680px}} .chart text,.hit text{{font-family:inherit;font-size:13px;fill:#000}}
+.chart svg{{width:100%;height:auto;max-width:680px}} .chart text,.hit text,.card text,.stop text{{font-family:inherit;font-size:13px;fill:#000}}
 .hit{{display:grid;grid-template-columns:320px 1fr;gap:32px;align-items:center;padding:24px 0;border-top:3px solid #000}}
 .hit figure{{margin:0;background:#fff;border:3px solid #000;border-radius:12px;padding:12px}} .hit svg{{width:100%;height:auto;display:block}}
 .hit figcaption{{font-size:13px;color:var(--graphite);margin-top:4px}} .hit h3{{font-size:24px;margin:0 0 8px;font-weight:800}} .hit p{{margin:0 0 10px}}
@@ -178,6 +228,22 @@ ol.pubs li{{display:grid;grid-template-columns:56px 1fr 48px;gap:14px;padding:14
 .y{{font-weight:800}} .c{{text-align:right;font-weight:800}} .au{{font-size:15px}} .au b{{font-weight:800}} .v{{font-size:15px;font-style:italic}}
 .pdf{{font-size:14px;font-weight:800;margin-left:6px}} .key{{font-size:15px;color:var(--graphite);margin:0 0 10px}}
 details{{margin-top:24px}} summary{{font-weight:800;cursor:pointer}} footer{{padding:32px 0 48px;font-size:15px;color:var(--graphite)}}
+.note{{font-size:14px;color:var(--graphite)}}
+/* cards */
+.cards{{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}}
+.card{{background:#fff;border:3px solid #000;border-radius:12px;padding:18px;display:flex;flex-direction:column}}
+.card figure{{margin:0 0 12px;border-bottom:2px solid #000;padding-bottom:12px}} .card svg{{width:100%;height:auto;display:block}}
+.card h3{{font-size:22px;margin:0 0 6px;font-weight:800}} .card p{{margin:0 0 8px}} .card .ref{{margin-top:auto;font-size:14px}}
+/* timeline: papers as stations on a railway line */
+ol.line{{list-style:none;margin:0;padding:0;position:relative}}
+ol.line:before{{content:"";position:absolute;left:12px;top:10px;bottom:10px;width:6px;background:#000;border-radius:3px}}
+.stop{{display:grid;grid-template-columns:120px 1fr 300px;gap:28px;align-items:start;padding:22px 0}}
+.stop .yr{{position:relative;font-size:22px;font-weight:800;padding:2px 0 0 46px}}
+.stop .yr:after{{content:"";position:absolute;left:0;top:-1px;width:30px;height:30px;border-radius:50%;background:#fff;border:6px solid #000;box-sizing:border-box}}
+.stop h3{{font-size:24px;margin:0 0 6px;font-weight:800}} .stop p{{margin:0 0 8px}}
+.stop figure{{margin:0;background:#fff;border:3px solid #000;border-radius:12px;padding:10px}} .stop svg{{width:100%;height:auto;display:block}}
+@media(max-width:760px){{.cards{{grid-template-columns:1fr}} .stop{{grid-template-columns:90px 1fr}} .stop figure{{grid-column:2}}
+}}
 @media(max-width:760px){{.hit{{grid-template-columns:1fr}} ol.pubs li{{grid-template-columns:44px 1fr}} .c{{display:none}}}}
 </style></head><body>
 <div class="bar"><div class="wrap"><a href="/">← Projects</a><a href="https://github.com/gordon-n-stevenson">GitHub</a></div></div>
@@ -194,5 +260,5 @@ details{{margin-top:24px}} summary{{font-weight:800;cursor:pointer}} footer{{pad
 <footer class="wrap">Publication data and citation counts from <a href="https://openalex.org/">OpenAlex</a>, updated {dt.date.today():%-d %B %Y}. Illustrations are simplified drawings, not figures from the papers.</footer>
 </body></html>
 """
-open(os.path.join(HERE, "index.html"), "w").write(page)
-print(f"wrote research/index.html: {len(papers)} papers, {len(abstracts)} abstracts, {author['cited_by_count']} citations")
+open(ARGS.out, "w").write(page)
+print(f"wrote {os.path.relpath(ARGS.out, os.path.dirname(HERE))} ({LAYOUT}): {len(papers)} papers, {len(abstracts)} abstracts, {author['cited_by_count']} citations")
