@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gordon-n-stevenson: projects</title>
+<meta name="description" content="Open-source projects by gordon-n-stevenson: e-ink screens for Terminus, home dashboards, imaging tools and more.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#000; --graphite:#555; --paper:#fff; --substrate:#e8e8e6; --wrap:1000px;
+          font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--substrate); color:var(--ink); font-size:18px; line-height:1.55; }
+  a { color:inherit; text-decoration-thickness:2px; text-underline-offset:3px; }
+  a:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  .wrap { max-width:var(--wrap); margin:0 auto; padding:0 24px; }
+  .bar { background:var(--ink); color:var(--paper); }
+  .bar .wrap { display:flex; align-items:center; justify-content:space-between; height:56px; }
+  .bar b { font-weight:800; font-size:20px; }
+  .bar a { font-weight:600; text-decoration:none; }
+  .bar a:hover { text-decoration:underline; }
+  header.intro { padding:64px 0 32px; }
+  h1 { font-size:clamp(36px,5vw,54px); line-height:1.05; letter-spacing:-0.02em; font-weight:800; margin:0 0 14px; max-width:18ch; }
+  .lede { font-size:21px; max-width:44ch; margin:0; }
+  h2 { font-size:30px; font-weight:800; margin:0 0 20px; }
+  section { padding:32px 0 48px; }
+  .featured { display:grid; grid-template-columns:1.1fr 1fr; gap:40px; align-items:center;
+              background:var(--paper); border:3px solid var(--ink); border-radius:14px; padding:28px; }
+  .featured .device { border:12px solid var(--ink); border-radius:14px; background:var(--paper); }
+  .featured .device img { display:block; width:100%; height:auto; }
+  .featured h3 { font-size:30px; margin:0 0 10px; font-weight:800; }
+  .featured p { margin:0 0 16px; }
+  .links { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:11px 18px 10px; border:3px solid var(--ink); border-radius:8px; font-weight:800; text-decoration:none; }
+  .btn.solid { background:var(--ink); color:var(--paper); }
+  .btn:hover { background:var(--paper); color:var(--ink); }
+  .btn.solid:hover { background:#222; color:var(--paper); }
+  ul.repos { list-style:none; padding:0; margin:0; border-top:3px solid var(--ink); }
+  ul.repos li { display:grid; grid-template-columns:1fr auto; gap:6px 24px; padding:18px 0; border-bottom:1px solid var(--graphite); }
+  ul.repos a.name { font-weight:800; font-size:21px; }
+  ul.repos .desc { grid-column:1; margin:0; }
+  ul.repos .meta { grid-column:2; grid-row:1 / span 2; align-self:center; text-align:right; font-size:16px; color:var(--graphite); white-space:nowrap; }
+  .status { color:var(--graphite); }
+  footer { padding:32px 0 48px; font-size:16px; }
+  @media (max-width:760px) {
+    .featured { grid-template-columns:1fr; padding:18px; }
+    ul.repos li { grid-template-columns:1fr; }
+    ul.repos .meta { grid-column:1; grid-row:auto; text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap"><b>gordon-n-stevenson</b><a href="https://github.com/gordon-n-stevenson">GitHub</a></div></div>
+
+<main class="wrap">
+  <header class="intro">
+    <h1>Things I've built and shared</h1>
+    <p class="lede">Open-source projects: e-ink screens, home dashboards, and tools for medical image analysis.</p>
+  </header>
+
+  <section aria-labelledby="new">
+    <h2 id="new">Newest</h2>
+    <article class="featured">
+      <div class="device"><img src="img/terminus-sidings.png" width="800" height="480" alt="E-ink panel showing the next train from Central to Parramatta in 2 minutes, later trains, a trackwork alert and the weather."></div>
+      <div>
+        <h3>terminus-sidings</h3>
+        <p>Extra screens for TRMNL e-ink panels running on a self-hosted Terminus server: weather, Sydney Trains, and live sport with scorers, cards, team sheets and stats.</p>
+        <div class="links">
+          <a class="btn solid" href="/terminus-sidings/">See the screens</a>
+          <a class="btn" href="https://github.com/gordon-n-stevenson/terminus-sidings">Code</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="all">
+    <h2 id="all">All projects</h2>
+    <ul class="repos" id="repos" aria-live="polite">
+      <li><p class="status">Loading the list from GitHub…</p></li>
+    </ul>
+    <noscript><p>See them all <a href="https://github.com/gordon-n-stevenson?tab=repositories&type=source">on GitHub</a>.</p></noscript>
+  </section>
+</main>
+
+<footer class="wrap"><a href="https://github.com/gordon-n-stevenson">github.com/gordon-n-stevenson</a></footer>
+
+<script>
+// Original (non-fork) public repositories, most recently updated first. Fetched live so the list
+// never goes stale; on failure it falls back to a link to the GitHub profile.
+(async () => {
+  const list = document.getElementById("repos");
+  const skip = new Set(["gordon-n-stevenson.github.io", "terminus-sidings"]);   // featured above
+  const el = (tag, props = {}, text = "") => Object.assign(document.createElement(tag), props, text ? { textContent: text } : {});
+  try {
+    const r = await fetch("https://api.github.com/users/gordon-n-stevenson/repos?per_page=100&type=owner&sort=pushed");
+    if (!r.ok) throw new Error(r.status);
+    const repos = (await r.json()).filter(x => !x.fork && !x.archived && !skip.has(x.name));
+    list.replaceChildren(...repos.map(x => {
+      const li = el("li");
+      const name = el("a", { className: "name", href: x.homepage || x.html_url }, x.name);
+      const meta = el("span", { className: "meta" }, [x.language, "updated " + new Date(x.pushed_at).getFullYear()].filter(Boolean).join(", "));
+      li.append(name, meta, el("p", { className: "desc" }, x.description || ""));
+      return li;
+    }));
+  } catch (e) {
+    list.replaceChildren(el("li", {}, ""));
+    list.firstChild.append("Couldn't load the list just now. ", el("a", { href: "https://github.com/gordon-n-stevenson?tab=repositories&type=source" }, "See all projects on GitHub."));
+  }
+})();
+</script>
+</body>
+</html>
