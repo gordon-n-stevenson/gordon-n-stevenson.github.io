@@ -16,9 +16,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
 ap.add_argument("--layout", choices=["rows", "cards", "timeline"], default=None, help="greatest-hits layout")
 ap.add_argument("--out", default=os.path.join(HERE, "index.html"))
+ap.add_argument("--style", choices=["eink", "console"], default=None, help="eink (monochrome panel) or console (ultrasound scanner)")
 ARGS = ap.parse_args()
 P = json.load(open(os.path.join(HERE, "profile.json")))
 LAYOUT = ARGS.layout or P.get("layout", "rows")
+STYLE = ARGS.style or P.get("style", "eink")
 API = "https://api.openalex.org"
 UA = {"User-Agent": "research-page-builder (static site)"}
 
@@ -193,6 +195,44 @@ else:
         f'<article class="hit"><figure>{ILLUS[k]}<figcaption>Illustration</figcaption></figure><div>'
         f'<h3>{esc(t)}</h3><p>{esc(sm)}</p>{ref(w)}</div></article>' for w, t, sm, k in hits)
 
+
+
+def sector_svg(stats):
+    """An ultrasound sector of generated speckle with a bright tissue boundary, calliper marks and readouts."""
+    import math
+    import random
+    rnd = random.Random(7)
+    cx, cy, r0, r1, half = 300, 18, 30, 330, math.radians(38)
+    dots = []
+    for _ in range(2600):
+        a = rnd.uniform(-half, half)
+        r = r0 + (r1 - r0) * math.sqrt(rnd.random())
+        x, y = cx + r * math.sin(a), cy + r * math.cos(a)
+        boundary = 205 + 26 * math.sin(a * 3.2)            # a curved bright interface across the sector
+        near = abs(r - boundary) < 9
+        shade = "#fff" if near and rnd.random() < 0.8 else rnd.choice(["#555", "#555", "#555", "#aaa"])
+        size = rnd.uniform(0.8, 2.2) if not near else rnd.uniform(1.4, 2.6)
+        dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size:.1f}" fill="{shade}"/>')
+    edge = (f'M{cx + r0 * math.sin(-half):.1f} {cy + r0 * math.cos(-half):.1f} '
+            f'L{cx + r1 * math.sin(-half):.1f} {cy + r1 * math.cos(-half):.1f} '
+            f'A{r1} {r1} 0 0 0 {cx + r1 * math.sin(half):.1f} {cy + r1 * math.cos(half):.1f} '
+            f'L{cx + r0 * math.sin(half):.1f} {cy + r0 * math.cos(half):.1f} '
+            f'A{r0} {r0} 0 0 1 {cx + r0 * math.sin(-half):.1f} {cy + r0 * math.cos(-half):.1f}Z')
+    ticks = "".join(f'<line x1="{cx + r1 * math.sin(half) + 14:.0f}" y1="{cy + d:.0f}" x2="{cx + r1 * math.sin(half) + 22:.0f}" '
+                    f'y2="{cy + d:.0f}" stroke="#aaa" stroke-width="2"/>' for d in range(40, 340, 30))
+    cal = ('<g stroke="#fff" stroke-width="2"><path d="M232 212 l8 0 M236 208 l0 8"/><path d="M362 220 l8 0 M366 216 l0 8"/></g>'
+           '<line x1="236" y1="212" x2="366" y2="220" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4"/>')
+    read = "".join(f'<text x="64" y="{36 + i * 28}" class="ro">{esc(t)}</text>' for i, t in enumerate(stats))
+    return (f'<svg class="sector" viewBox="60 0 474 356" role="img" aria-label="Illustration of an ultrasound sector image with '
+            f'measurement readouts: {esc(", ".join(stats))}"><defs><clipPath id="sec"><path d="{edge}"/></clipPath></defs>'
+            f'<g clip-path="url(#sec)">{"".join(dots)}</g><path d="{edge}" fill="none" stroke="#555" stroke-width="2"/>'
+            f'{ticks}{cal}{read}</svg>')
+
+
+def calliper(label):
+    return (f'<div class="cal" aria-hidden="true"><span>+</span><i></i><span>+</span><em>{esc(label)}</em></div>')
+
+
 main_types = ("article", "conference-paper", "dissertation", "letter", "preprint", "review", "book-chapter")
 papers = [w for w in works if w["type"] in main_types]
 abstracts = [w for w in works if w["type"] not in main_types]
@@ -200,6 +240,26 @@ s = author["summary_stats"]
 links = "".join(f'<a class="btn{" solid" if i == 0 else ""}" href="{esc(u)}">{esc(k)}</a>'
                 for i, (k, u) in enumerate((k, u) for k, u in P["links"].items() if u))
 
+CONSOLE_CSS = """
+body{background:#000;color:#fff} a{color:#fff}
+.bar{background:#000;border-bottom:2px solid #555}
+.sector-wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:32px;align-items:center;padding-top:24px}
+.sector{width:100%;height:auto;display:block} .sector .ro{font:18px "Atkinson Hyperlegible Mono",ui-monospace,monospace;fill:#fff}
+header.intro{padding-top:8px} .lede,.now{color:#fff} .now a{color:#fff}
+.btn{border-color:#fff;color:#fff} .btn.solid{background:#fff;color:#000} .btn:hover{background:#000;color:#fff} .btn.solid:hover{background:#ddd;color:#000}
+.stats{display:none}
+.cal{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:#aaa;font:15px "Atkinson Hyperlegible Mono",ui-monospace,monospace}
+.cal i{flex:1;border-top:2px dashed #555} .cal span{color:#fff;font-size:20px;line-height:1} .cal em{font-style:normal;margin-left:10px}
+.chart svg rect{fill:#fff} .chart svg line{stroke:#555} .chart text,.card text{fill:#fff}
+.card{background:#000;border-color:#555} .card figure{border-bottom-color:#555} .card svg{filter:invert(1)}
+.card svg text{fill:#000}
+ol.pubs{border-top-color:#fff} ol.pubs li{border-bottom-color:#333} .key,.note,footer,.v{color:#aaa}
+summary{color:#fff}
+@media(max-width:760px){.sector-wrap{grid-template-columns:1fr}}
+"""
+CONSOLE_SECTOR = sector_svg([
+    f"D1  {len(papers)} papers", f"D2  {author['cited_by_count']:,} citations", f"h   {s['h_index']}",
+    f"T   {min(w['publication_year'] for w in works)} to {max(w['publication_year'] for w in works)}"]) if STYLE == "console" else ""
 page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(P["name"])}: research</title>
@@ -245,15 +305,16 @@ ol.line:before{{content:"";position:absolute;left:12px;top:10px;bottom:10px;widt
 @media(max-width:760px){{.cards{{grid-template-columns:1fr}} .stop{{grid-template-columns:90px 1fr}} .stop figure{{grid-column:2}}
 }}
 @media(max-width:760px){{.hit{{grid-template-columns:1fr}} ol.pubs li{{grid-template-columns:44px 1fr}} .c{{display:none}}}}
+{CONSOLE_CSS if STYLE == "console" else ""}
 </style></head><body>
 <div class="bar"><div class="wrap"><a href="/">← Projects</a><a href="https://github.com/gordon-n-stevenson">GitHub</a></div></div>
 <main class="wrap">
-<header class="intro"><h1>{esc(P["name"])}</h1>{f'<p class="now">{esc(P["now"]).replace("Vexev Pty Ltd", f'<a href="{esc(P["now_url"])}">Vexev Pty Ltd</a>') if P.get("now_url") else esc(P["now"])}</p>' if P.get("now") else ""}
+{'<div class="sector-wrap">' if STYLE == "console" else ""}<header class="intro"><h1>{esc(P["name"])}</h1>{f'<p class="now">{esc(P["now"]).replace("Vexev Pty Ltd", f'<a href="{esc(P["now_url"])}">Vexev Pty Ltd</a>') if P.get("now_url") else esc(P["now"])}</p>' if P.get("now") else ""}
 <p class="lede">{esc(P["summary"])}</p><div class="links">{links}</div>
-<div class="stats"><div><b>{len(papers)}</b>papers</div><div><b>{author["cited_by_count"]:,}</b>citations</div><div><b>{s["h_index"]}</b>h-index</div></div></header>
-<section><h2>Citations per year</h2><div class="chart">{chart}</div></section>
-<section><h2>Greatest hits</h2>{hits_html}</section>
-<section><h2>All papers</h2><p class="key">Newest first. The number on the right is citations.</p>
+<div class="stats"><div><b>{len(papers)}</b>papers</div><div><b>{author["cited_by_count"]:,}</b>citations</div><div><b>{s["h_index"]}</b>h-index</div></div></header>{CONSOLE_SECTOR + "</div>" if STYLE == "console" else ""}
+<section>{calliper(f"{cby[0]['year']} to {cby[-1]['year']}") if STYLE == "console" else ""}<h2>Citations per year</h2><div class="chart">{chart}</div></section>
+<section>{calliper(f"{len(hits)} highlights") if STYLE == "console" else ""}<h2>Greatest hits</h2>{hits_html}</section>
+<section>{calliper(f"{len(papers)} papers") if STYLE == "console" else ""}<h2>All papers</h2><p class="key">Newest first. The number on the right is citations.</p>
 <ol class="pubs">{"".join(entry(w) for w in papers)}</ol>
 <details><summary>Conference abstracts ({len(abstracts)})</summary><ol class="pubs">{"".join(entry(w) for w in abstracts)}</ol></details></section>
 </main>
